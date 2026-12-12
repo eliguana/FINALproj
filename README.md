@@ -33,3 +33,16 @@ This simulator must be able to loop the board until a winner is determined, keep
 
 - Dynamic Array: A vector will store the list of players, and serve as the storage for stack & heap. The vector will also hold the buckets of the hash table.  
 
+## Build Instructions:
+
+Everything is in one folder and the code is header-only, so only `main.cpp` needs to be compiled. Requires a C++ compiler with C++17 support (g++ or clang++).
+
+**VS Code:** open the project folder (File > Open Folder), install the Microsoft "C/C++" extension, then press `Ctrl+Shift+B` (Cmd+Shift+B on Mac) to build. Run the program in the terminal with `./monopoly` (on Windows PowerShell: `.\monopoly`).
+
+**Terminal:**
+
+```bash
+g++ -std=c++17 -Wall -Wextra main.cpp -o monopoly     # build
+./monopoly                                             # run; asks for 2-6 players
+g++ -std=c++17 tests.cpp -o tests && ./tests           # build and run the tests
+```
