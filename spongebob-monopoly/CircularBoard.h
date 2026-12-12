@@ -3,8 +3,6 @@
 #include <string>
 #include "Property.h"
 
-// Circular singly linked list of Property nodes. The last node points back to the first.
-// Role: the board. Moving past the last space wraps to the first with no special case.
 class CircularBoard {
     Property* head_;
     Property* tail_;

@@ -3,8 +3,6 @@
 #include <utility>
 #include <vector>
 
-// Binary search tree keyed by property name.
-// Role: the ownership report. An in-order walk gives properties in alphabetical order.
 class BinarySearchTree {
     struct Node {
         std::string key;

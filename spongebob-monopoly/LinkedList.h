@@ -2,8 +2,6 @@
 #include <iostream>
 #include <stdexcept>
 
-// Singly linked list.
-// Roles: the game's turn log, and the storage inside Queue.
 template <typename T>
 class LinkedList {
     struct Node {

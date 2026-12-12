@@ -3,9 +3,6 @@
 #include <utility>
 #include <vector>
 
-// Hash table with chaining (each bucket is a small vector of key/value pairs).
-// Roles: look up a property by name, and look up a player by name.
-// TODO (later): grow the table when it gets crowded.
 template <typename V>
 class HashTable {
     enum { NUM_BUCKETS = 16 };
