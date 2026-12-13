@@ -29,11 +29,12 @@ class PlayerHeap {
         }
     }
 public:
+    // Inserts a player into the heap.
     void push(Player* p) {
-        items_.push_back(p);
-        siftUp((int)items_.size() - 1);
+        items_.push_back(p); // add to the end
+        siftUp((int)items_.size() - 1); // percolate up to restore heap property
     }
-    Player* pop() {
+    Player* pop() { // removes and returns the richest player from the heap
         if (items_.empty()) throw std::runtime_error("pop from empty heap");
         Player* top = items_[0];
         items_[0] = items_.back();

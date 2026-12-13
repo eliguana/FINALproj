@@ -14,6 +14,8 @@ class ShortcutGraph {
     std::vector<std::string> from_;
     std::vector<std::string> to_;
 public:
+
+    // Adds a bus route from `from` to `to`.  The route is one-way; there is no route back unless you add one.
     void addShortcut(const std::string& from, const std::string& to) {
         from_.push_back(from);
         to_.push_back(to);
