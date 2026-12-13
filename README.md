@@ -33,6 +33,29 @@ This simulator must be able to loop the board until a winner is determined, keep
 
 - Dynamic Array: A vector will store the list of players, and serve as the storage for stack & heap. The vector will also hold the buckets of the hash table.  
 
+## Important Project Files
+
+The main source code is in the [`spongebob-monopoly/`](spongebob-monopoly) folder.
+
+| File | Purpose |
+| --- | --- |
+| [`main.cpp`](spongebob-monopoly/main.cpp) | Program entry point; creates the game, asks for 2-6 players, and runs the turn loop. |
+| [`Game.h`](spongebob-monopoly/Game.h) | Coordinates the board, players, turn order, property lookups, turn log, ownership, and ranking. |
+| [`CircularBoard.h`](spongebob-monopoly/CircularBoard.h) | Implements the circular linked board that wraps from the final space back to the start. |
+| [`Property.h`](spongebob-monopoly/Property.h) | Defines property data such as name, cost, owner, and the next board-space pointer. |
+| [`Player.h`](spongebob-monopoly/Player.h) | Defines player data, including money, position, owned properties, and net worth. |
+| [`LinkedList.h`](spongebob-monopoly/LinkedList.h) | Generic singly linked list used by the turn log and turn queue. |
+| [`Queue.h`](spongebob-monopoly/Queue.h) | Implements FIFO turn order for players. |
+| [`Stack.h`](spongebob-monopoly/Stack.h) | Implements the property stack used to sell a player's most recently bought property. |
+| [`HashTable.h`](spongebob-monopoly/HashTable.h) | Generic hash table used for fast property-name and player-name lookups. |
+| [`BinarySearchTree.h`](spongebob-monopoly/BinarySearchTree.h) | Stores owned properties and prints them alphabetically with an in-order traversal. |
+| [`PlayerHeap.h`](spongebob-monopoly/PlayerHeap.h) | Implements a max-heap that ranks players from highest to lowest net worth. |
+| [`ShortcutGraph.h`](spongebob-monopoly/ShortcutGraph.h) | Defines bus-route shortcuts that move a player to a new board space. |
+| [`tests.cpp`](spongebob-monopoly/tests.cpp) | Contains assertions that test the board, queue, stack, heap, buying, rent, bus, and bankruptcy behavior. |
+| [`docs/proposal.pdf`](spongebob-monopoly/docs/proposal.pdf) | Original project proposal and design documentation. |
+
+Compiled files such as `main.exe`, `tests.exe`, `.obj`, `.pdb`, and `.ilk` are generated build outputs. The primary source files are `.cpp` and `.h` files.
+
 ## Build Instructions:
 
 Everything is in one folder and the code is header-only, so only `main.cpp` needs to be compiled. Requires a C++ compiler with C++17 support (g++ or clang++).
