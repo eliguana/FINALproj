@@ -30,6 +30,40 @@ public:
         return p;
     }
 
+    Property* find(const std::string& name) const {
+        Property* cur = head_;
+        if (cur == nullptr) return nullptr;
+        do {
+            if (cur->name == name) return cur;
+            cur = cur->next;
+        } while (cur != head_);
+        return nullptr;
+    }
+    bool remove(const std::string& name) {
+        Property* cur = head_;
+        if (cur == nullptr) return false;
+        Property* prev = tail_;
+        do {
+            if (cur->name == name) {
+                if (size_ == 1) {
+                    delete cur;
+                    head_ = tail_ = nullptr;
+                    size_ = 0;
+                    return true;
+                }
+                if (cur == head_) head_ = head_->next;
+                if (cur == tail_) tail_ = prev;
+                prev->next = cur->next;
+                delete cur;
+                --size_;
+                return true;
+            }
+            prev = cur;
+            cur = cur->next;
+        } while (cur != head_);
+        return false;
+    }
+
     // Moves forward `spaces` spaces, wrapping around the end of the board.
     Property* advance(Property* from, int spaces) const {
         for (int i = 0; i < spaces; ++i) from = from->next;
@@ -47,6 +81,4 @@ public:
             cur = cur->next;
         } while (cur != head_);
     }
-
-    // TODO (later): remove(name) from your earlier assignment, if the game needs it.
 };

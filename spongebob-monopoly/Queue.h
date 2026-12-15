@@ -9,6 +9,7 @@ class Queue {
 public:
     void enqueue(const T& x) { list_.push_back(x); }
     T dequeue() { return list_.pop_front(); }
+    const T& front() const { return list_.front(); }
     bool empty() const { return list_.empty(); }
     int size() const { return list_.size(); }
 };

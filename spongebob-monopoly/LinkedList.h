@@ -1,6 +1,7 @@
 #pragma once
 #include <iostream>
 #include <stdexcept>
+#include <vector>
 
 template <typename T>
 class LinkedList {
@@ -40,9 +41,22 @@ public:
         --count_;
         return v;
     }
+    const T& front() const {
+        if (head_ == nullptr) throw std::runtime_error("front of empty list");
+        return head_->value;
+    }
+
     bool empty() const { return count_ == 0; }
     int size() const { return count_; }
 
+    void collectLast(int n, std::vector<T>& out) const {
+        int skip = (n > 0 && count_ > n) ? count_ - n : 0;
+        int index = 0;
+        for (Node* cur = head_; cur != nullptr; cur = cur->next) {
+            ++index;
+            if (index > skip) out.push_back(cur->value);
+        }
+    }
     // Prints the last n entries, numbered (n <= 0 prints everything). Needs T to work with <<.
     void printLast(int n) const {
         int skip = (n > 0 && count_ > n) ? count_ - n : 0;
