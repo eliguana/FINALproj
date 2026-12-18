@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Spongebopoly</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #e8f2fa; overflow: hidden; font-family: Segoe UI, Arial, sans-serif; }
+  canvas.emscripten { display: block; border: 0; outline: none; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #0c121c; font-size: 22px; }
+</style>
+</head>
+<body>
+<div id="loading">Loading Spongebopoly...</div>
+<canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+<script>
+  // Ask for an opaque canvas so semi-transparent shapes keep their true colors (otherwise the page shows through).
+  (function () {
+    var c = document.getElementById('canvas');
+    try { c.getContext('webgl', { alpha: false, antialias: true, depth: true, stencil: false, preserveDrawingBuffer: false }); } catch (e) {}
+  })();
+  var Module = {
+    canvas: (function () { return document.getElementById('canvas'); })(),
+    print: function (t) { console.log(t); },
+    printErr: function (t) { console.warn(t); },
+    postRun: [function () { var l = document.getElementById('loading'); if (l) l.style.display = 'none'; }]
+  };
+</script>
+<script async type="text/javascript" src="index.js"></script>
+</body>
+</html>
+
+

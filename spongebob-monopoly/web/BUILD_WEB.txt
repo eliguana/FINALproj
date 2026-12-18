@@ -1,0 +1,16 @@
+Browser version of Spongebopoly (WebAssembly)
+=============================================
+These four files (index.html, index.js, index.wasm, index.data) are the game compiled
+for the browser from ../gui_main.cpp. They are generated files; don't edit them by hand.
+index.data holds the assets folder (your drawings) and a font (Liberation Sans, SIL Open Font License).
+
+To play locally you must serve the folder over http (opening index.html directly will not work):
+    python -m http.server 8000      (run inside this folder)
+    then open http://localhost:8000
+
+How it was built (needs raylib 6.0 built for web and Emscripten):
+    em++ -std=c++17 -O2 -DPLATFORM_WEB gui_main.cpp -o web/index.html \
+         -I<raylib>/src -L<raylib>/src -lraylib.web -s USE_GLFW=3 -s ALLOW_MEMORY_GROWTH=1 \
+         -s TOTAL_MEMORY=67108864 -s MINIFY_HTML=0 --preload-file assets --shell-file shell.html
+
+If you change the art or the code, the web files must be rebuilt to show the changes.

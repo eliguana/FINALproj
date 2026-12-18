@@ -34,6 +34,9 @@
 #include "Game.h"
 #include "raylib.h"
 #include "rlgl.h"
+#if defined(PLATFORM_WEB)
+#include <emscripten/emscripten.h>   // browser build only
+#endif
 
 static const int WIN_W = 1410;   // the layout's size; the real window is scaled to fit
 static const int WIN_H = 900;
@@ -48,15 +51,15 @@ static const float TILE_W = 190.0f, TILE_H = 128.0f;
 static const float MIN_INTERVAL = 0.05f, MAX_INTERVAL = 2.0f;
 
 // Colors (dark text on light panels for easy reading)
-static const Color BG = {232, 242, 250, 255};
-static const Color INK = {12, 18, 28, 255};          // main text: almost black
-static const Color MUTED = {50, 62, 80, 255};        // secondary text: still dark
-static const Color LINE = {135, 148, 165, 255};      // panel borders
-static const Color BUTTON_BLUE = {28, 92, 190, 255};
-static const Color BUS_COLOR = {185, 110, 0, 255};
-static const Color ROUTE_TEXT = {8, 66, 120, 255};
-static const Color PLAYER_COLORS[6] = {
-    {206, 48, 48, 255}, {40, 108, 205, 255}, {32, 145, 78, 255},
+static const Color BG = { 186, 230, 238, 255 };          // background of the window (Pastel Sea Blue)
+static const Color INK = { 22, 42, 56, 255 };            // main text: almost black (Deep Abyss Navy)
+static const Color MUTED = { 34, 68, 64, 255 };          // secondary text: still dark (Dark Plankton Teal)
+static const Color LINE = { 66, 42, 24, 255 };           // panel borders (SquarePants Brown)
+static const Color BUTTON_BLUE = { 168, 218, 172, 255 }; // buttons that do something (Light Kelp Green)
+static const Color BUS_COLOR = { 255, 218, 102, 255 };   // bus route arrows and BUS labels (SpongeBob Yellow)
+static const Color ROUTE_TEXT = { 28, 58, 38, 255 };     // route planner text (Dark Seaweed Green)
+static const Color PLAYER_COLORS[6] = { // player tokens (drawn on top of the board tiles)
+    {206, 48, 48, 255}, {40, 108, 205, 255}, {32, 145, 78, 255}, 
     {232, 138, 20, 255}, {140, 70, 195, 255}, {222, 80, 150, 255}};
 
 struct LogLine {
@@ -84,6 +87,7 @@ struct AppState {
 
 // ---- window scaling and mouse ----------------------------------------------------------------
 static float gScale = 1.0f, gOffX = 0.0f, gOffY = 0.0f;
+static float gShiftY = 0.0f;   // extra downward shift of the current screen's drawing (setup screen)
 
 static void updateScale() {
     int w = GetScreenWidth(), h = GetScreenHeight();
@@ -108,7 +112,7 @@ static Color playerColor(int i) { return PLAYER_COLORS[i % 6]; }
 // Mouse position in layout coordinates (undoes the window scaling).
 static Vector2 mousePos() {
     Vector2 m = GetMousePosition();
-    return vec((m.x - gOffX) / gScale, (m.y - gOffY) / gScale);
+    return vec((m.x - gOffX) / gScale, (m.y - gOffY) / gScale - gShiftY);
 }
 
 // ---- text ---------------------------------------------------------------------------
@@ -154,7 +158,9 @@ static void reloadArt() {
     gArtTried.clear();
 }
 
-static Font gFont;
+// Two copies of the font: one made for small text and one for big text, so text is never
+// scaled very far from the size it was made at (that is what keeps it sharp).
+static Font gFont, gFontBig;
 static bool gHasFont = false;
 
 static void loadUiFont() {
@@ -168,11 +174,15 @@ static void loadUiFont() {
         "/System/Library/Fonts/Supplemental/Arial.ttf"};
     for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); ++i) {
         if (!FileExists(candidates[i])) continue;
-        Font f = LoadFontEx(candidates[i], 44, nullptr, 0);
-        if (f.texture.id > 0 && f.glyphCount > 0) {
+        Font f = LoadFontEx(candidates[i], 32, nullptr, 0);
+        Font big = LoadFontEx(candidates[i], 80, nullptr, 0);
+        if (f.texture.id > 0 && f.glyphCount > 0 && big.texture.id > 0 && big.glyphCount > 0) {
             GenTextureMipmaps(&f.texture);
             SetTextureFilter(f.texture, TEXTURE_FILTER_TRILINEAR);   // stays sharp at any window size
+            GenTextureMipmaps(&big.texture);
+            SetTextureFilter(big.texture, TEXTURE_FILTER_TRILINEAR);
             gFont = f;
+            gFontBig = big;
             gHasFont = true;
             return;
         }
@@ -182,12 +192,14 @@ static void loadUiFont() {
 // TrueType fonts look smaller than raylib's built-in one at the same number, so make them a bit bigger.
 static float uiSize(int size) { return gHasFont ? (float)size * 1.12f : (float)size; }
 
+static const Font& fontFor(int size) { return size >= 26 ? gFontBig : gFont; }
+
 static float measure(const std::string& s, int size) {
-    if (gHasFont) return MeasureTextEx(gFont, s.c_str(), uiSize(size), 0.0f).x;
+    if (gHasFont) return MeasureTextEx(fontFor(size), s.c_str(), uiSize(size), 0.0f).x;
     return (float)MeasureText(s.c_str(), size);
 }
 static void text(const std::string& s, float x, float y, int size, Color c) {
-    if (gHasFont) DrawTextEx(gFont, s.c_str(), vec(x, y), uiSize(size), 0.0f, c);
+    if (gHasFont) DrawTextEx(fontFor(size), s.c_str(), vec(x, y), uiSize(size), 0.0f, c);
     else DrawText(s.c_str(), (int)x, (int)y, size, c);
 }
 static void textCentered(const std::string& s, float cx, float y, int size, Color c) {
@@ -623,7 +635,11 @@ static void updateAndDrawPlay(AppState& s) {
     drawLog(s, rx, 554, rw, 330);
 
     text("Space: roll     A: auto-play     Up/Down: speed", 20, 822, 13, MUTED);
+#if defined(PLATFORM_WEB)
+    text("Click a space: route     R: reload art", 20, 842, 13, MUTED);
+#else
     text("Click a space: route     F11: fullscreen     R: reload art", 20, 842, 13, MUTED);
+#endif
     text("Mouse wheel / PageUp / PageDown: scroll the log", 20, 862, 13, MUTED);
 }
 
@@ -662,20 +678,27 @@ static void updateAndDrawSetup(AppState& s) {
         "Last player standing wins. Click any space during the game to plan a route to it."};
     for (int i = 0; i < 6; ++i) text(rules[i], cx - 420, 410 + (float)i * 31, 16, INK);
 
+    #if defined(PLATFORM_WEB)
+    textCentered("Tip: the game fills your browser window. Resize the window or zoom to make it bigger.", cx, 638, 14, MUTED);
+#else
     textCentered("Tip: press F11 for fullscreen, or drag the window edges to resize it.", cx, 638, 14, MUTED);
+#endif
     bool start = drawButton(rect(cx - 120, 670, 240, 58), "Start Game (Enter)", true, Color{32, 145, 78, 255});
     if (start || IsKeyPressed(KEY_ENTER)) startGame(s);
 }
 
 // One frame: everything is drawn in the fixed layout and scaled to fit the window.
 static void drawFrame(AppState& state) {
+#if !defined(PLATFORM_WEB)
     if (IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
+#endif
     updateScale();
     BeginDrawing();
     ClearBackground(BG);
     rlPushMatrix();
     rlTranslatef(gOffX, gOffY, 0.0f);
     rlScalef(gScale, gScale, 1.0f);
+    gShiftY = state.inSetup ? 70.0f : 0.0f;   // mousePos() subtracts this so clicks match what is drawn
     if (state.inSetup) { rlTranslatef(0.0f, 70.0f, 0.0f); updateAndDrawSetup(state); }
     else updateAndDrawPlay(state);
     rlPopMatrix();
@@ -695,9 +718,36 @@ static void fitWindowToMonitor() {
     SetWindowPosition((int)mp.x + (mw - w) / 2, (int)mp.y + std::max(0, (mh - h) / 2 - 12));
 }
 
-int main(int argc, char** argv) {
+#if defined(PLATFORM_WEB)
+// Only needed when building with an old Emscripten whose GLFW lacks this function (raylib 6 calls it).
+extern "C" void* glfwSetWindowContentScaleCallback(void*, void*) { return 0; }
+static AppState* gWebState = nullptr;
+// Keeps the canvas at one pixel per real screen pixel (page size x devicePixelRatio) so text stays sharp
+// on scaled displays. The page stretches the canvas to fill the window (see shell.html).
+static void webFrame() {
+    double dpr = emscripten_get_device_pixel_ratio();
+    int w = (int)((double)EM_ASM_INT({ return window.innerWidth; }) * dpr + 0.5);
+    int h = (int)((double)EM_ASM_INT({ return window.innerHeight; }) * dpr + 0.5);
+    if (w < 400) w = 400;
+    if (h < 300) h = 300;
+    if (w != GetScreenWidth() || h != GetScreenHeight()) SetWindowSize(w, h);
+    // Make the page size of the canvas exactly w x h real pixels. If they differ even slightly, the
+    // browser resamples the whole picture and everything looks blurry.
+    EM_ASM({
+        var c = Module.canvas;
+        var d = window.devicePixelRatio || 1;
+        if (c.width != $0) c.width = $0;      // make sure the drawing area really is w x h pixels
+        if (c.height != $1) c.height = $1;
+        c.style.width = ($0 / d) + 'px';
+        c.style.height = ($1 / d) + 'px';
+    }, w, h);
+    drawFrame(*gWebState);
+}
+#endif
+
+static int appMain(int argc, char** argv) {
     srand((unsigned)time(0));
-    AppState state;
+    static AppState state;
 
     // Screenshot mode (used to make report/slide images and to test drawing without clicking)
     bool screenshot = false, setupShot = false;
@@ -717,7 +767,11 @@ int main(int argc, char** argv) {
         srand(7);
     }
 
+#if defined(PLATFORM_WEB)
+    SetConfigFlags(FLAG_MSAA_4X_HINT);   // browser: webFrame() sizes the canvas to the page
+#else
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
+#endif
     InitWindow(WIN_W, WIN_H, "Spongebopoly");
     SetWindowMinSize(900, 580);
     SetTargetFPS(60);
@@ -736,15 +790,32 @@ int main(int argc, char** argv) {
         }
         TakeScreenshot(shotFile.c_str());
         reloadArt();
-        if (gHasFont) UnloadFont(gFont);
+        if (gHasFont) { UnloadFont(gFont); UnloadFont(gFontBig); }
         CloseWindow();
         return 0;
     }
 
+#if defined(PLATFORM_WEB)
+    SetExitKey(KEY_NULL);            // Esc should not close a browser tab
+    gWebState = &state;
+    emscripten_set_main_loop(webFrame, 0, 1);   // the browser calls webFrame every frame
+#else
     fitWindowToMonitor();
     while (!WindowShouldClose()) drawFrame(state);
+#endif
 
-    if (gHasFont) UnloadFont(gFont);
+    if (gHasFont) { UnloadFont(gFont); UnloadFont(gFontBig); }
     CloseWindow();
     return 0;
 }
+
+// The program starts here. The browser build uses a main() with no arguments.
+#if defined(PLATFORM_WEB)
+int main() {
+    char name[] = "spongebopoly";
+    char* args[] = {name, nullptr};
+    return appMain(1, args);
+}
+#else
+int main(int argc, char** argv) { return appMain(argc, argv); }
+#endif
